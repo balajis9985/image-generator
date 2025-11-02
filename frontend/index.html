@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Image Generator ✨</title>
+<style>
+  /* ---------- GLOBAL ---------- */
+  * {
+    box-sizing: border-box;
+    transition: all 0.3s ease;
+  }
+
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: radial-gradient(circle at top left, #120c30, #05010a 80%);
+    color: #fff;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  header {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px);
+    text-align: center;
+    padding: 25px 0;
+    font-size: 2em;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px #00f0ff;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+  }
+
+  .container {
+    max-width: 800px;
+    margin: 60px auto;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 20px;
+    backdrop-filter: blur(15px);
+    padding: 40px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    text-align: center;
+    animation: fadeUp 1s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  input {
+    width: 70%;
+    padding: 15px 18px;
+    border: none;
+    border-radius: 12px;
+    outline: none;
+    font-size: 1rem;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(255,255,255,0.1) inset;
+  }
+
+  input::placeholder {
+    color: rgba(255,255,255,0.6);
+  }
+
+  button {
+    padding: 14px 28px;
+    font-size: 1rem;
+    font-weight: bold;
+    color: white;
+    border: none;
+    border-radius: 14px;
+    margin-left: 10px;
+    background: linear-gradient(90deg, #00f0ff, #0072ff, #00f0ff);
+    background-size: 300%;
+    cursor: pointer;
+    transition: 0.4s;
+    box-shadow: 0 0 20px rgba(0,255,255,0.2);
+  }
+
+  button:hover {
+    background-position: right center;
+    transform: scale(1.08);
+    box-shadow: 0 0 25px rgba(0,255,255,0.4);
+  }
+
+  /* ---------- IMAGE RESULT ---------- */
+  #result {
+    margin-top: 30px;
+    font-size: 1.2rem;
+    text-shadow: 0 0 5px rgba(0,255,255,0.3);
+  }
+
+  #result img {
+    margin-top: 15px;
+    border-radius: 16px;
+    width: 320px;
+    max-width: 90%;
+    box-shadow: 0 0 25px rgba(0,255,255,0.4);
+    animation: fadeInImg 0.8s ease;
+  }
+
+  @keyframes fadeInImg {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* ---------- GALLERY ---------- */
+  h3 {
+    margin-top: 50px;
+    font-size: 1.5rem;
+    color: #b8eaff;
+    text-shadow: 0 0 10px rgba(0,255,255,0.2);
+  }
+
+  .gallery {
+    margin-top: 25px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 20px;
+    justify-items: center;
+  }
+
+  .img-card {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 25px rgba(0,255,255,0.1);
+    transition: 0.4s;
+  }
+
+  .img-card:hover {
+    transform: scale(1.08) rotate(1deg);
+    box-shadow: 0 0 35px rgba(0,255,255,0.4);
+  }
+
+  .img-card img {
+    width: 100%;
+    display: block;
+  }
+
+  .img-card::after {
+    content: "✨";
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    opacity: 0;
+    font-size: 1.4em;
+    transition: 0.3s;
+  }
+
+  .img-card:hover::after {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+
+  footer {
+    margin-top: 60px;
+    text-align: center;
+    font-size: 0.9em;
+    color: rgba(255,255,255,0.5);
+  }
+
+  footer:hover {
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+  <header>⚡ AI Image Generator</header>
+
+  <div class="container">
+    <div>
+      <input id="prompt" type="text" placeholder="Describe your dream image..." />
+      <button onclick="generate()">Generate</button>
+    </div>
+
+    <div id="result"></div>
+
+    <h3>🖼 Recent Creations</h3>
+    <div class="gallery" id="gallery"></div>
+  </div>
+
+  <footer>Created with 💙 | Powered by Stable Diffusion + FastAPI</footer>
+
+  <script>
+    const backendURL = "http://127.0.0.1:8000";
+
+    async function generate() {
+      const prompt = document.getElementById("prompt").value.trim();
+      const resultDiv = document.getElementById("result");
+      if (!prompt) return alert("Please enter a prompt!");
+
+      resultDiv.innerHTML = "<div>⏳ Generating your image...</div>";
+
+      try {
+        const response = await fetch(`${backendURL}/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        });
+
+        const data = await response.json();
+        if (data.image_base64) {
+          resultDiv.innerHTML = `
+            <img src="data:image/png;base64,${data.image_base64}" alt="Generated Image">
+          `;
+          loadGallery();
+        } else {
+          resultDiv.innerHTML = "❌ Error generating image.";
+        }
+      } catch {
+        resultDiv.innerHTML = "⚠ Server not reachable.";
+      }
+    }
+
+    async function loadGallery() {
+      const gallery = document.getElementById("gallery");
+      gallery.innerHTML = "<p>Loading gallery...</p>";
+      try {
+        const res = await fetch(`${backendURL}/gallery`);
+        const data = await res.json();
+        gallery.innerHTML = "";
+        data.images.forEach(url => {
+          const div = document.createElement("div");
+          div.className = "img-card";
+          div.innerHTML = `<img src="${backendURL}${url}" loading="lazy">`;
+          gallery.appendChild(div);
+        });
+      } catch {
+        gallery.innerHTML = "<p>❌ Could not load gallery.</p>";
+      }
+    }
+
+    loadGallery();
+  </script>
+</body>
+</html>
